@@ -1,5 +1,7 @@
-import cors from "cors";
+import cors, { CorsOptions } from "cors";
 import express from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import announcementRouter from "./routes/announcement.routes";
 import attendanceRouter from "./routes/attendance.routes";
@@ -19,10 +21,89 @@ import { meReportsRouter, reportsRouter } from "./routes/report.routes";
 import rosterRouter from "./routes/roster.routes";
 import schoolRouter from "./routes/school.routes";
 import { getSystemHealth } from "./services/health.service";
+import { httpLogger } from "./utils/logger";
 
 const app = express();
 
-app.use(cors());
+// 1. Trust proxy (wajib di belakang reverse proxy seperti Vercel / Nginx agar IP asli terbaca)
+app.set("trust proxy", 1);
+
+// 2. Structured HTTP logger + x-request-id
+app.use(httpLogger);
+
+// 3. Security headers (HSTS, nosniff, hapus X-Powered-By, dll.)
+app.use(helmet());
+
+// 4. CORS origin allowlist (hindari wildcard '*' di produksi)
+function buildCorsOptions(): CorsOptions {
+  const rawOrigins = (process.env.CORS_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  if (rawOrigins.length > 0) {
+    return {
+      origin: (origin, callback) => {
+        if (!origin || rawOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error("Origin tidak diizinkan oleh kebijakan CORS."));
+        }
+      },
+      credentials: true,
+    };
+  }
+
+  // Mode pengembangan lokal: izinkan localhost / 127.0.0.1
+  if (process.env.NODE_ENV !== "production") {
+    return {
+      origin: (origin, callback) => {
+        if (
+          !origin ||
+          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+        ) {
+          callback(null, true);
+        } else {
+          callback(new Error("Origin tidak diizinkan oleh kebijakan CORS."));
+        }
+      },
+      credentials: true,
+    };
+  }
+
+  return { origin: false };
+}
+
+app.use(cors(buildCorsOptions()));
+
+// 5. Rate limiter umum & khusus endpoint autentikasi
+const apiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_MAX ?? 300),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    code: "TOO_MANY_REQUESTS",
+    message: "Terlalu banyak permintaan. Silakan coba beberapa saat lagi.",
+  },
+});
+
+const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT_MAX ?? 30),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    code: "TOO_MANY_AUTH_REQUESTS",
+    message: "Terlalu banyak percobaan autentikasi. Tunggu beberapa menit.",
+  },
+});
+
+app.use("/api", apiRateLimiter);
+app.use("/api/auth", authRateLimiter);
+
 app.use(express.json({ limit: "6mb" }));
 app.use(express.urlencoded({ extended: true, limit: "6mb" }));
 

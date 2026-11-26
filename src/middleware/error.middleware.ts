@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/errors";
+import { logger } from "../utils/logger";
 
 export function notFoundHandler(
   req: Request,
@@ -8,20 +9,40 @@ export function notFoundHandler(
 ): void {
   res.status(404).json({
     success: false,
+    code: "NOT_FOUND",
     message: `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan.`,
+    requestId: req.id,
   });
 }
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
-  _next: NextFunction
+  next: NextFunction
 ): void {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  const reqLog = req.log ?? logger;
+
   if (err instanceof AppError) {
+    reqLog.warn(
+      {
+        requestId: req.id,
+        code: err.code,
+        statusCode: err.statusCode,
+        userId: req.auth?.user.id,
+      },
+      err.message
+    );
+
     const responseBody: Record<string, unknown> = {
       success: false,
       message: err.message,
+      requestId: req.id,
     };
 
     if (err.code) {
@@ -45,6 +66,7 @@ export function errorHandler(
         success: false,
         message: "Format JSON pada permintaan tidak valid.",
         code: "INVALID_JSON",
+        requestId: req.id,
       });
       return;
     }
@@ -53,14 +75,17 @@ export function errorHandler(
         success: false,
         message: "Ukuran data permintaan melebihi batas.",
         code: "PAYLOAD_TOO_LARGE",
+        requestId: req.id,
       });
       return;
     }
   }
 
-  console.error("[Unhandled Error]:", err);
+  reqLog.error({ err, requestId: req.id, userId: req.auth?.user.id }, "Unhandled server error");
   res.status(500).json({
     success: false,
+    code: "INTERNAL",
     message: "Terjadi kesalahan pada server.",
+    requestId: req.id,
   });
 }

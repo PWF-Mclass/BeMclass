@@ -15,6 +15,7 @@ interface SeedStudentDef {
   parentPhone: string;
   whatsappNumber: string;
   address: string;
+  unclaimedForRegistration?: boolean;
 }
 
 const STUDENTS_30: SeedStudentDef[] = [
@@ -413,6 +414,92 @@ const STUDENTS_30: SeedStudentDef[] = [
     whatsappNumber: "081298765910",
     address: "Jl. Pararaton No. 5, Singosari",
   },
+
+  // ==================== SISWA BELUM KLAIM AKUN (Siap Registrasi Mobile) ====================
+  {
+    nisn: "0026010011",
+    fullName: "Nadia Putri Pratama",
+    email: "nadia.putri@student.mts.id",
+    gender: "P",
+    birthDate: "2013-04-12",
+    classKey: "7A",
+    attendanceNumber: 11,
+    guardianName: "Bpk. Surya Pratama",
+    parentPhone: "081234567711",
+    whatsappNumber: "081298765711",
+    address: "Jl. Raya Singosari No. 45, Malang",
+    unclaimedForRegistration: true,
+  },
+  {
+    nisn: "0026010012",
+    fullName: "Rafi Ahmad Fauzan",
+    email: "rafi.fauzan@student.mts.id",
+    gender: "L",
+    birthDate: "2013-06-20",
+    classKey: "7A",
+    attendanceNumber: 12,
+    guardianName: "Bpk. Ridwan Fauzan",
+    parentPhone: "081234567712",
+    whatsappNumber: "081298765712",
+    address: "Jl. Tumapel No. 18, Singosari",
+    unclaimedForRegistration: true,
+  },
+  {
+    nisn: "0026020011",
+    fullName: "Salma Aulia Zahra",
+    email: "salma.zahra@student.mts.id",
+    gender: "P",
+    birthDate: "2012-03-15",
+    classKey: "8A",
+    attendanceNumber: 11,
+    guardianName: "Ibu Rina Aulia",
+    parentPhone: "081234567811",
+    whatsappNumber: "081298765811",
+    address: "Jl. Kertanegara No. 29, Singosari",
+    unclaimedForRegistration: true,
+  },
+  {
+    nisn: "0026020012",
+    fullName: "Rizky Aditya Nugroho",
+    email: "rizky.nugroho@student.mts.id",
+    gender: "L",
+    birthDate: "2012-09-08",
+    classKey: "8A",
+    attendanceNumber: 12,
+    guardianName: "Bpk. Adi Nugroho",
+    parentPhone: "081234567812",
+    whatsappNumber: "081298765812",
+    address: "Jl. Rogonoto No. 14, Singosari",
+    unclaimedForRegistration: true,
+  },
+  {
+    nisn: "0026030011",
+    fullName: "Tiara Maharani",
+    email: "tiara.maharani@student.mts.id",
+    gender: "P",
+    birthDate: "2011-05-22",
+    classKey: "9A",
+    attendanceNumber: 11,
+    guardianName: "Ibu Dewi Maharani",
+    parentPhone: "081234567911",
+    whatsappNumber: "081298765911",
+    address: "Jl. Ken Arok No. 11, Singosari",
+    unclaimedForRegistration: true,
+  },
+  {
+    nisn: "0026030012",
+    fullName: "Zaki Maulana",
+    email: "zaki.maulana@student.mts.id",
+    gender: "L",
+    birthDate: "2011-10-30",
+    classKey: "9A",
+    attendanceNumber: 12,
+    guardianName: "Bpk. Arif Maulana",
+    parentPhone: "081234567912",
+    whatsappNumber: "081298765912",
+    address: "Jl. Tunggul Ametung No. 7, Singosari",
+    unclaimedForRegistration: true,
+  },
 ];
 
 async function seedDatabase(): Promise<void> {
@@ -526,27 +613,29 @@ async function seedDatabase(): Promise<void> {
     }
   }
 
-  // Seed 30 Siswa ke student_roster & Registerkan akun mereka ke tabel users
+  // Seed Siswa ke student_roster (& buat akun users hanya bagi yang tidak ditandai unclaimedForRegistration)
   for (const st of STUDENTS_30) {
     const classId = classIdByName[st.classKey];
+    let userId: number | null = null;
 
-    // Buat/update akun user siswa terlebih dahulu
-    await database.execute(
-      `INSERT INTO users (name, email, password_hash, phone, role, is_active)
-       VALUES (?, ?, ?, ?, 'siswa', 1)
-       ON DUPLICATE KEY UPDATE
-         name = VALUES(name),
-         phone = VALUES(phone),
-         role = 'siswa',
-         is_active = 1`,
-      [st.fullName, st.email, defaultPasswordHash, st.whatsappNumber]
-    );
+    if (!st.unclaimedForRegistration) {
+      await database.execute(
+        `INSERT INTO users (name, email, password_hash, phone, role, is_active)
+         VALUES (?, ?, ?, ?, 'siswa', 1)
+         ON DUPLICATE KEY UPDATE
+           name = VALUES(name),
+           phone = VALUES(phone),
+           role = 'siswa',
+           is_active = 1`,
+        [st.fullName, st.email, defaultPasswordHash, st.whatsappNumber]
+      );
 
-    const [uRows] = await database.execute<RowDataPacket[]>(
-      `SELECT id FROM users WHERE email = ? LIMIT 1`,
-      [st.email]
-    );
-    const userId = (uRows[0]?.id as number | undefined) ?? null;
+      const [uRows] = await database.execute<RowDataPacket[]>(
+        `SELECT id FROM users WHERE email = ? LIMIT 1`,
+        [st.email]
+      );
+      userId = (uRows[0]?.id as number | undefined) ?? null;
+    }
 
     // Masukkan/perbarui student_roster dan tautkan user_id (teregistrasi)
     await database.execute<ResultSetHeader>(
