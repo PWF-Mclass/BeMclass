@@ -238,7 +238,8 @@ export async function extractLeaveRequestUpload(
 
 export function getUploadsLeavesDir(): string {
   const baseUploadDir =
-    process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
   const dir = path.join(baseUploadDir, "leaves");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -262,7 +263,8 @@ export function saveLeaveAttachmentFile(
 
 export function resolveLeaveAttachmentFullPath(attachmentPath: string): string {
   const baseUploadDir =
-    process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
   const filename = path.basename(attachmentPath);
   return path.join(baseUploadDir, "leaves", filename);
 }

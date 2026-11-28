@@ -87,7 +87,8 @@ fileRouter.get(
       }
 
       const baseUploadDir =
-        process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+        process.env.UPLOAD_DIR ||
+        (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
       const filePath = path.resolve(baseUploadDir, category, filename);
       const expectedDir = path.resolve(baseUploadDir, category);
 

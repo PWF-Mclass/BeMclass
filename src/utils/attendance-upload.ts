@@ -180,7 +180,8 @@ export async function extractAttendanceCheckInUpload(
 
 export function getUploadsAttendanceDir(): string {
   const baseUploadDir =
-    process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
   const dir = path.join(baseUploadDir, "attendance");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });

@@ -265,7 +265,8 @@ export async function extractFaceEnrollUpload(
 
 export function getUploadsFacesDir(): string {
   const baseUploadDir =
-    process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
   const dir = path.join(baseUploadDir, "faces");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -294,7 +295,8 @@ export function removeFaceReferencePhotoIfExists(
     return;
   }
   const baseUploadDir =
-    process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
   const filename = path.basename(photoPath);
   const fullPath = path.join(baseUploadDir, "faces", filename);
   try {

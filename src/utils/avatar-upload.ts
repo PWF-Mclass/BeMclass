@@ -176,7 +176,10 @@ export async function extractAvatarUpload(req: Request): Promise<{
 }
 
 export function getUploadsAvatarDir(): string {
-  const dir = path.join(process.cwd(), "uploads", "avatars");
+  const baseUploadDir =
+    process.env.UPLOAD_DIR ||
+    (process.env.VERCEL ? "/tmp/uploads" : path.join(process.cwd(), "uploads"));
+  const dir = path.join(baseUploadDir, "avatars");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
