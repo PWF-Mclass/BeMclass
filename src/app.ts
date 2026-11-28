@@ -110,6 +110,15 @@ app.use(express.urlencoded({ extended: true, limit: "6mb" }));
 // FSD §1.4, §5.11 & TRD §9.5: Serve files (signed URL / avatars) via /api/files/:category/:filename
 app.use("/api/files", fileRouter);
 
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    status: "ok",
+    message: "M-Class Backend API is running.",
+    healthCheck: "/api/health",
+  });
+});
+
 app.get("/api/health", async (_req, res) => {
   const health = await getSystemHealth();
   res.status(200).json(health);
