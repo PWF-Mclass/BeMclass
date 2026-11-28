@@ -35,16 +35,20 @@ app.use(httpLogger);
 app.use(helmet());
 
 // 4. CORS origin allowlist (hindari wildcard '*' di produksi)
+function normalizeOrigin(origin: string): string {
+  return origin.trim().replace(/\/+$/, "").toLowerCase();
+}
+
 function buildCorsOptions(): CorsOptions {
   const rawOrigins = (process.env.CORS_ORIGINS ?? "")
     .split(",")
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   if (rawOrigins.length > 0) {
     return {
       origin: (origin, callback) => {
-        if (!origin || rawOrigins.includes(origin)) {
+        if (!origin || rawOrigins.includes(normalizeOrigin(origin))) {
           callback(null, true);
         } else {
           callback(new Error("Origin tidak diizinkan oleh kebijakan CORS."));
