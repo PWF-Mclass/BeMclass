@@ -10,12 +10,25 @@ async function runMigrations(): Promise<void> {
   const password = process.env.DB_PASSWORD ?? "";
   const dbName = process.env.DB_NAME ?? "BeMclass";
 
+  const enableSsl =
+    process.env.DB_SSL === "true" ||
+    host.includes("tidbcloud.com") ||
+    port === 4000;
+
   const connection = await createConnection({
     host,
     port,
     user,
     password,
     multipleStatements: true,
+    ...(enableSsl
+      ? {
+          ssl: {
+            minVersion: "TLSv1.2",
+            rejectUnauthorized: true,
+          },
+        }
+      : {}),
   });
 
   try {
