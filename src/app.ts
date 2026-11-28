@@ -32,7 +32,11 @@ app.set("trust proxy", 1);
 app.use(httpLogger);
 
 // 3. Security headers (HSTS, nosniff, hapus X-Powered-By, dll.)
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 
 // 4. CORS origin allowlist (hindari wildcard '*' di produksi)
 function normalizeOrigin(origin: string): string {

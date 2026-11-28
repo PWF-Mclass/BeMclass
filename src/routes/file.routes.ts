@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { NextFunction, Request, Response, Router } from "express";
+import { RowDataPacket } from "mysql2/promise";
+import { database } from "../config/database";
 import { verifyActiveSession } from "../services/auth.service";
 import { AppError } from "../utils/errors";
 import { verifyAccessToken } from "../utils/jwt";
@@ -100,6 +102,30 @@ fileRouter.get(
       }
 
       if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        if (category === "avatars") {
+          try {
+            const [avatarRows] = await database.execute<RowDataPacket[]>(
+              `SELECT mime_type, data FROM user_avatars WHERE filename = ? LIMIT 1`,
+              [filename]
+            );
+            if (avatarRows.length > 0 && avatarRows[0].data) {
+              const dbMime =
+                (avatarRows[0].mime_type as string) ||
+                MIME_BY_EXT[path.extname(filename).toLowerCase()] ||
+                "image/jpeg";
+              res.setHeader("Content-Type", dbMime);
+              res.setHeader(
+                "Content-Disposition",
+                `inline; filename="${path.basename(filename)}"`
+              );
+              res.setHeader("Cache-Control", "public, max-age=3600");
+              res.send(avatarRows[0].data as Buffer);
+              return;
+            }
+          } catch {
+            // Lanjut ke 404 jika tabel belum ada
+          }
+        }
         throw new AppError("File tidak ditemukan.", 404, {
           code: "NOT_FOUND",
         });

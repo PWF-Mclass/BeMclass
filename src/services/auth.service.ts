@@ -1039,11 +1039,38 @@ export async function updateUserAvatar(
 
   const oldPhotoUrl = (rows[0].photo_url as string | null) ?? null;
   const newPhotoUrl = saveAvatarFile(fileBuffer, ext);
+  const avatarFilename = newPhotoUrl.split("/").pop() ?? "";
+  const mime =
+    ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
 
   await database.execute(`UPDATE users SET photo_url = ? WHERE id = ?`, [
     newPhotoUrl,
     userId,
   ]);
+
+  try {
+    await database.execute(`
+      CREATE TABLE IF NOT EXISTS user_avatars (
+        filename VARCHAR(120) PRIMARY KEY,
+        user_id BIGINT UNSIGNED NOT NULL,
+        mime_type VARCHAR(50) NOT NULL,
+        data LONGBLOB NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await database.execute(
+      `DELETE FROM user_avatars WHERE user_id = ?`,
+      [userId]
+    );
+    if (avatarFilename) {
+      await database.execute(
+        `INSERT INTO user_avatars (filename, user_id, mime_type, data) VALUES (?, ?, ?, ?)`,
+        [avatarFilename, userId, mime, fileBuffer]
+      );
+    }
+  } catch {
+    // Fallback ke penyimpanan file lokal saja jika tabel tidak dapat dibuat
+  }
 
   removeOldAvatarFileIfLocal(oldPhotoUrl);
 
@@ -1083,6 +1110,14 @@ export async function deleteUserAvatar(userId: number): Promise<void> {
   await database.execute(`UPDATE users SET photo_url = NULL WHERE id = ?`, [
     userId,
   ]);
+
+  try {
+    await database.execute(`DELETE FROM user_avatars WHERE user_id = ?`, [
+      userId,
+    ]);
+  } catch {
+    // Abaikan jika tabel belum ada
+  }
 
   removeOldAvatarFileIfLocal(oldPhotoUrl);
 }
