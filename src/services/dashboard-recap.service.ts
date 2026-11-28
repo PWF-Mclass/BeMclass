@@ -1086,6 +1086,8 @@ export async function getRecapClassDetail(params: {
            lr.category,
            lr.status AS leave_status,
            lr.reason,
+           lr.review_note,
+           lr.attachment_path,
            DATE_FORMAT(lr.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(lr.end_date, '%Y-%m-%d') AS end_date
          FROM leave_requests lr
@@ -1108,6 +1110,8 @@ export async function getRecapClassDetail(params: {
            lr.category,
            lr.status AS leave_status,
            lr.reason,
+           lr.review_note,
+           lr.attachment_path,
            DATE_FORMAT(lr.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(lr.end_date, '%Y-%m-%d') AS end_date
          FROM leave_requests lr
@@ -1200,9 +1204,32 @@ export async function getRecapClassDetail(params: {
       lateNote: rec?.late_note ?? null,
     });
     if (!note && activeLeave && activeLeave.leave_status === "menunggu") {
-      note = `Mengajukan ${activeLeave.category === "sakit" ? "Sakit" : "Izin"} (Menunggu Review): ${activeLeave.reason}`;
+      const catLabel =
+        activeLeave.category === "sakit"
+          ? "Sakit"
+          : activeLeave.category === "dispensasi"
+          ? "Dispensasi"
+          : "Izin Keperluan";
+      const dateRange =
+        activeLeave.start_date === activeLeave.end_date
+          ? activeLeave.start_date
+          : `${activeLeave.start_date} s.d. ${activeLeave.end_date}`;
+      note = `Mengajukan ${catLabel} (${dateRange} - Menunggu Review): ${activeLeave.reason}`;
     } else if (activeLeave && (status === "izin" || status === "sakit")) {
-      note = `${status === "sakit" ? "Sakit" : "Izin"}: ${activeLeave.reason}`;
+      const catLabel =
+        activeLeave.category === "sakit"
+          ? "Sakit"
+          : activeLeave.category === "dispensasi"
+          ? "Izin Dispensasi"
+          : "Izin Keperluan";
+      const dateRange =
+        activeLeave.start_date === activeLeave.end_date
+          ? activeLeave.start_date
+          : `${activeLeave.start_date} s.d. ${activeLeave.end_date}`;
+      const reviewPart = activeLeave.review_note
+        ? ` (Catatan: ${activeLeave.review_note})`
+        : " (Disetujui)";
+      note = `${catLabel}: ${activeLeave.reason} [${dateRange}]${reviewPart}`;
     } else if (!note && upcomingLeave) {
       const catLabel = upcomingLeave.category === "sakit" ? "Sakit" : "Izin";
       const stLabel =
@@ -1231,6 +1258,9 @@ export async function getRecapClassDetail(params: {
             category: String(displayLeave.category),
             status: String(displayLeave.leave_status),
             reason: String(displayLeave.reason),
+            review_note: displayLeave.review_note
+              ? String(displayLeave.review_note)
+              : null,
             start_date: String(displayLeave.start_date),
             end_date: String(displayLeave.end_date),
           }

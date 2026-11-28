@@ -129,6 +129,78 @@ interface FaceTemplatePhotoRow extends RowDataPacket {
   photo_path: string | null;
 }
 
+interface LeaveDetailRow extends RowDataPacket {
+  id: number;
+  category: string;
+  start_date: string;
+  end_date: string;
+  reason: string;
+  attachment_path: string | null;
+  status: string;
+  review_note: string | null;
+  reviewed_at: Date | string | null;
+  reviewer_name: string | null;
+}
+
+async function fetchLatestStudentLeaveInfo(studentRosterId: number) {
+  try {
+    const todayWib = toWibDate(nowUtc());
+    const [leaveRows] = await database.execute<LeaveDetailRow[]>(
+      `SELECT
+         lr.id,
+         lr.category,
+         DATE_FORMAT(lr.start_date, '%Y-%m-%d') AS start_date,
+         DATE_FORMAT(lr.end_date, '%Y-%m-%d') AS end_date,
+         lr.reason,
+         lr.attachment_path,
+         lr.status,
+         lr.review_note,
+         lr.reviewed_at,
+         u.name AS reviewer_name
+       FROM leave_requests lr
+       LEFT JOIN users u ON u.id = lr.reviewed_by
+       WHERE lr.student_id = ?
+         AND lr.status IN ('disetujui', 'menunggu')
+       ORDER BY
+         CASE WHEN lr.start_date <= ? AND lr.end_date >= ? THEN 0 ELSE 1 END ASC,
+         FIELD(lr.status, 'disetujui', 'menunggu') ASC,
+         lr.start_date DESC,
+         lr.id DESC
+       LIMIT 1`,
+      [studentRosterId, todayWib, todayWib]
+    );
+    if (leaveRows.length === 0) {
+      return null;
+    }
+    const lr = leaveRows[0];
+    let attachmentUrl: string | null = null;
+    if (lr.attachment_path) {
+      try {
+        attachmentUrl = createSignedFileUrl({
+          category: "leaves",
+          filename: path.basename(lr.attachment_path),
+        });
+      } catch {
+        attachmentUrl = null;
+      }
+    }
+    return {
+      id: Number(lr.id),
+      category: String(lr.category),
+      start_date: String(lr.start_date),
+      end_date: String(lr.end_date),
+      reason: String(lr.reason),
+      status: String(lr.status),
+      review_note: lr.review_note ? String(lr.review_note) : null,
+      reviewed_at: toIsoStringOrNull(lr.reviewed_at),
+      reviewer_name: lr.reviewer_name ? String(lr.reviewer_name) : null,
+      attachment_url: attachmentUrl,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface ListFaceScansQuery {
   class_id?: unknown;
   date?: unknown;
@@ -539,7 +611,7 @@ export async function getFaceScanDetail(params: {
 
     const student = rosterRows[0];
     const studentRosterId = Number(student.student_id);
-    const [schoolConfig, templateRows] = await Promise.all([
+    const [schoolConfig, templateRows, leaveInfo] = await Promise.all([
       getSchoolConfig(),
       database
         .execute<FaceTemplatePhotoRow[]>(
@@ -552,6 +624,7 @@ export async function getFaceScanDetail(params: {
         )
         .then(([res]) => res)
         .catch(() => [] as FaceTemplatePhotoRow[]),
+      fetchLatestStudentLeaveInfo(studentRosterId),
     ]);
 
     const refPhotoPath = templateRows[0]?.photo_path ?? null;
@@ -606,6 +679,7 @@ export async function getFaceScanDetail(params: {
         is_mocked: false,
       },
       record: null,
+      leave_request: leaveInfo,
     };
   }
 
@@ -613,7 +687,7 @@ export async function getFaceScanDetail(params: {
   const studentRosterId = Number(row.student_id);
 
   // Ambil konfigurasi radius sekolah, foto referensi wajah siswa, dan record presensi terkait secara paralel
-  const [schoolConfig, templateRows, recordRows] = await Promise.all([
+  const [schoolConfig, templateRows, recordRows, leaveInfo] = await Promise.all([
     getSchoolConfig(),
     database
       .execute<FaceTemplatePhotoRow[]>(
@@ -636,7 +710,18 @@ export async function getFaceScanDetail(params: {
             [Number(row.record_id)]
           )
           .then(([res]) => res)
-      : Promise.resolve([] as AttendanceRecordBriefRow[]),
+      : database
+          .execute<AttendanceRecordBriefRow[]>(
+            `SELECT id, status, check_in_at
+             FROM attendance_records
+             WHERE student_id = ?
+             ORDER BY attendance_date DESC, id DESC
+             LIMIT 1`,
+            [studentRosterId]
+          )
+          .then(([res]) => res)
+          .catch(() => [] as AttendanceRecordBriefRow[]),
+    fetchLatestStudentLeaveInfo(studentRosterId),
   ]);
 
   // Signed URL untuk foto referensi enrollment wajah
@@ -768,5 +853,6 @@ export async function getFaceScanDetail(params: {
       is_mocked: Boolean(Number(row.is_mocked)),
     },
     record: recordData,
+    leave_request: leaveInfo,
   };
 }
