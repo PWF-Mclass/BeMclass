@@ -673,8 +673,8 @@ async function seedDatabase(): Promise<void> {
   // 5. Seed Default School Settings & 7-Day Attendance Schedules
   await database.execute(
     `INSERT INTO school_settings (id, school_name, latitude, longitude, radius_m, timezone)
-     VALUES (1, 'MTs Al-Ma''arif 02 Singosari', -7.982600, 112.630800, 15, 'Asia/Jakarta')
-     ON DUPLICATE KEY UPDATE radius_m = LEAST(radius_m, 15)`
+     VALUES (1, 'MTs Al-Ma''arif 02 Singosari', -7.982600, 112.630800, 100, 'Asia/Jakarta')
+     ON DUPLICATE KEY UPDATE radius_m = 100`
   );
 
   const schedules = [

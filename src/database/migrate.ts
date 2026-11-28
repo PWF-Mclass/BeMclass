@@ -147,10 +147,10 @@ async function runMigrations(): Promise<void> {
     // Seed default school settings and 7-day attendance schedules if empty
     await connection.query(
       `INSERT IGNORE INTO \`school_settings\` (\`id\`, \`school_name\`, \`latitude\`, \`longitude\`, \`radius_m\`, \`timezone\`)
-       VALUES (1, 'MTs Al-Ma''arif', -7.982600, 112.630800, 15, 'Asia/Jakarta');`
+       VALUES (1, 'MTs Al-Ma''arif', -7.982600, 112.630800, 100, 'Asia/Jakarta');`
     );
     await connection.query(
-      `UPDATE \`school_settings\` SET \`radius_m\` = 15 WHERE \`id\` = 1 AND \`radius_m\` > 15;`
+      `UPDATE \`school_settings\` SET \`radius_m\` = 100 WHERE \`id\` = 1 AND \`radius_m\` = 15;`
     );
 
     const defaultSchedules = [

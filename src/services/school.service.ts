@@ -52,7 +52,7 @@ const DEFAULT_SCHOOL_SETTINGS = {
   school_name: "MTs Al-Ma'arif",
   latitude: -7.9826,
   longitude: 112.6308,
-  radius_m: 15,
+  radius_m: 100,
   timezone: "Asia/Jakarta",
 };
 
@@ -128,7 +128,7 @@ async function ensureDefaultSchoolTablesSeeded(): Promise<void> {
   );
 
   await database.execute(
-    `UPDATE school_settings SET radius_m = 15 WHERE id = 1 AND radius_m > 15`
+    `UPDATE school_settings SET radius_m = 100 WHERE id = 1 AND radius_m = 15`
   );
 
   for (const s of DEFAULT_SCHEDULES) {
@@ -367,15 +367,13 @@ export async function updateSchoolGeofence(
     if (
       !Number.isSafeInteger(parsedRadius) ||
       parsedRadius < 1 ||
-      parsedRadius > 15
+      parsedRadius > 5000
     ) {
       errors.radius_m =
-        "Radius presensi wajib berupa bilangan bulat antara 1 hingga 15 meter.";
+        "Radius presensi wajib berupa bilangan bulat antara 1 hingga 5000 meter.";
     } else {
       radiusM = parsedRadius;
     }
-  } else if (radiusM > 15) {
-    radiusM = 15;
   }
 
   let schoolName = String(current.school_name);
