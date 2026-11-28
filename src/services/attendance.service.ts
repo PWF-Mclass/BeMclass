@@ -313,6 +313,27 @@ export async function checkInStudentAttendance(params: {
   // Simpan foto attempt ke disk (uploads/attendance/<uuid>.<ext>)
   const savedPhoto = saveAttendanceAttemptPhoto(photo.buffer, photo.ext);
 
+  try {
+    await database.execute(`
+      CREATE TABLE IF NOT EXISTS uploaded_files (
+        category VARCHAR(40) NOT NULL,
+        filename VARCHAR(120) NOT NULL,
+        mime_type VARCHAR(60) NOT NULL,
+        data LONGBLOB NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (category, filename)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await database.execute(
+      `INSERT INTO uploaded_files (category, filename, mime_type, data)
+       VALUES ('attendance', ?, ?, ?)
+       ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), data = VALUES(data)`,
+      [savedPhoto.filename, photo.mime, photo.buffer]
+    );
+  } catch {
+    // Abaikan jika gagal menyimpan ke tabel uploaded_files
+  }
+
   // Ambil konfigurasi geofence & jadwal hari ini
   const schoolConfig = await getSchoolConfig();
   const geofenceEval = evaluateGeofence(

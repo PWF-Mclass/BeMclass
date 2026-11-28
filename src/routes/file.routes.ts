@@ -102,6 +102,29 @@ fileRouter.get(
       }
 
       if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        try {
+          const [uploadedRows] = await database.execute<RowDataPacket[]>(
+            `SELECT mime_type, data FROM uploaded_files WHERE category = ? AND filename = ? LIMIT 1`,
+            [category, filename]
+          );
+          if (uploadedRows.length > 0 && uploadedRows[0].data) {
+            const dbMime =
+              (uploadedRows[0].mime_type as string) ||
+              MIME_BY_EXT[path.extname(filename).toLowerCase()] ||
+              "application/octet-stream";
+            res.setHeader("Content-Type", dbMime);
+            res.setHeader(
+              "Content-Disposition",
+              `inline; filename="${path.basename(filename)}"`
+            );
+            res.setHeader("Cache-Control", "private, max-age=300");
+            res.send(uploadedRows[0].data as Buffer);
+            return;
+          }
+        } catch {
+          // Lanjut ke pengecekan berikutnya jika tabel uploaded_files belum ada
+        }
+
         if (category === "avatars") {
           try {
             const [avatarRows] = await database.execute<RowDataPacket[]>(

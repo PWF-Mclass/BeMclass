@@ -269,6 +269,27 @@ export async function enrollStudentFace(params: {
     bestPhoto.ext
   );
 
+  try {
+    await database.execute(`
+      CREATE TABLE IF NOT EXISTS uploaded_files (
+        category VARCHAR(40) NOT NULL,
+        filename VARCHAR(120) NOT NULL,
+        mime_type VARCHAR(60) NOT NULL,
+        data LONGBLOB NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (category, filename)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await database.execute(
+      `INSERT INTO uploaded_files (category, filename, mime_type, data)
+       VALUES ('faces', ?, ?, ?)
+       ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), data = VALUES(data)`,
+      [savedReferencePhoto.filename, bestPhoto.mime, bestPhoto.buffer]
+    );
+  } catch {
+    // Abaikan jika gagal menyimpan ke tabel uploaded_files
+  }
+
   // BR-20: Enrollment ulang menggantikan template lama (revoke & hapus foto referensi lama)
   const [oldTemplates] = await database.execute<FaceTemplateRow[]>(
     `SELECT id, photo_path

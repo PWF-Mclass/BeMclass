@@ -444,6 +444,27 @@ export async function createLeaveRequest(params: {
   // Simpan file lampiran ke disk
   const savedFile = saveLeaveAttachmentFile(attachment.buffer, attachment.ext);
 
+  try {
+    await database.execute(`
+      CREATE TABLE IF NOT EXISTS uploaded_files (
+        category VARCHAR(40) NOT NULL,
+        filename VARCHAR(120) NOT NULL,
+        mime_type VARCHAR(60) NOT NULL,
+        data LONGBLOB NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (category, filename)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await database.execute(
+      `INSERT INTO uploaded_files (category, filename, mime_type, data)
+       VALUES ('leaves', ?, ?, ?)
+       ON DUPLICATE KEY UPDATE mime_type = VALUES(mime_type), data = VALUES(data)`,
+      [savedFile.filename, attachment.mime, attachment.buffer]
+    );
+  } catch {
+    // Abaikan jika gagal menyimpan ke tabel uploaded_files
+  }
+
   const [result] = await database.execute<ResultSetHeader>(
     `INSERT INTO leave_requests
        (student_id, category, start_date, end_date, reason, attachment_path, attachment_mime, status)
