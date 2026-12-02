@@ -641,8 +641,8 @@ export async function listLeaveRequests(params: {
      LEFT JOIN users rev ON rev.id = lr.reviewed_by
      ${whereSql}
      ORDER BY lr.created_at DESC, lr.id DESC
-     LIMIT ? OFFSET ?`,
-    [...sqlParams, limit, offset]
+     LIMIT ${limit} OFFSET ${offset}`,
+    sqlParams
   );
 
   return {

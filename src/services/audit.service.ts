@@ -325,8 +325,8 @@ export async function listAuditLogs(filters?: ListAuditLogsFilters): Promise<{
      FROM audit_logs
      ${whereSql}
      ORDER BY id DESC
-     LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
+     LIMIT ${limit} OFFSET ${offset}`,
+    params
   );
 
   return {

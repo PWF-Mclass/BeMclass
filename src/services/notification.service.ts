@@ -215,8 +215,8 @@ export async function listUserNotifications(
      FROM notifications
      ${whereSql}
      ORDER BY created_at DESC, id DESC
-     LIMIT ? OFFSET ?`,
-    [...params, rawPerPage, offset]
+     LIMIT ${rawPerPage} OFFSET ${offset}`,
+    params
   );
 
   const unreadInfo = await getUnreadNotificationCount(userId);

@@ -473,8 +473,8 @@ export async function listJobRuns(filters?: ListJobRunsFilters): Promise<{
      FROM job_runs
      ${whereSql}
      ORDER BY run_date DESC, id DESC
-     LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
+     LIMIT ${limit} OFFSET ${offset}`,
+    params
   );
 
   return {
