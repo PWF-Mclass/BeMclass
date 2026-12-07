@@ -144,7 +144,7 @@ Aturan umum: siswa **hanya** mengakses baris miliknya (`student_id` diambil dari
 | ID | Aturan |
 |----|--------|
 | BR-10 | **Hari sekolah:** hari-dalam-minggu memiliki `is_school_day = true` pada `attendance_schedules` **dan** tidak ada pengumuman `type=libur` (`category=holiday`, `status=published`) yang mencakup tanggal tersebut (`event_date..end_date`). |
-| BR-11 | **Jendela presensi (WIB):** diterima hanya jika `checkin_open ≤ jam sekarang ≤ checkin_close`. Di luar itu → 422 `OUTSIDE_TIME_WINDOW`. Nilai jam = `TBD` (OQ-04); contoh dari FE: batas terlambat `07:15`. |
+| BR-11 | **Jendela presensi (WIB):** diterima hanya jika `checkin_open ≤ jam sekarang ≤ checkin_close`. Di luar itu → 422 `OUTSIDE_TIME_WINDOW`. Default `checkin_open` 05:30, `late_after` 07:15, dan `checkin_close` 23:59; sekolah dapat mengubah ketiganya di pengaturan jadwal. |
 | BR-12 | **Geofence:** jarak Haversine antara (lat,lng) klien dan pusat sekolah. Sah jika `jarak ≤ radius_m` (default 50). Di luar → 422 `OUTSIDE_RADIUS`, attempt dicatat, **tidak** membuat record presensi. Pesan error menyebutkan jarak aktual dan batas radius (`05_DESIGN_SYSTEM.md` §8.3). |
 | BR-13 | **Kualitas GPS:** jika `is_mocked = true` → 422 `MOCK_LOCATION`. Jika `accuracy_m > GPS_MAX_ACCURACY_M` (`TBD`, dev: 30) → 422 `GPS_ACCURACY_LOW` dengan panduan mengaktifkan GPS akurasi tinggi. |
 | BR-14 | **Keputusan wajah otomatis (satu ambang):** skor kemiripan `s` dari Flask dibandingkan dengan seluruh embedding referensi siswa → ambil skor tertinggi. `s ≥ FACE_MATCH_THRESHOLD` → **terverifikasi (`match`) dan langsung dicatat**, tanpa menunggu admin/guru. `s < FACE_MATCH_THRESHOLD` → 422 `FACE_MISMATCH` (`no_match`, attempt dicatat, tanpa record; siswa boleh mengulang sesuai BR-17). Tidak ada wajah → `NO_FACE` (`no_face`); >1 wajah → `MULTIPLE_FACES` (`multiple_faces`); kualitas rendah → `LOW_QUALITY` (`low_quality`). Nilai ambang `TBD-kalibrasi` (OQ-05); karena tidak ada peninjauan manual, kalibrasi menentukan keseimbangan false-accept vs false-reject. |
@@ -408,7 +408,7 @@ Error: 400; 409 `EMAIL_TAKEN` / `NISN_ALREADY_REGISTERED`; 422 `NISN_NOT_IN_ROST
 { "data": {
   "school_name": "MTs Al-Ma'arif", "timezone": "Asia/Jakarta",
   "geofence": { "latitude": -7.9826, "longitude": 112.6308, "radius_m": 50 },
-  "today": { "date": "2026-11-02", "is_school_day": true, "checkin_open": "06:00", "late_after": "07:15", "checkin_close": "12:00",
+  "today": { "date": "2026-11-02", "is_school_day": true, "checkin_open": "05:30", "late_after": "07:15", "checkin_close": "23:59",
              "holiday_title": null }
 } }
 ```
@@ -484,7 +484,7 @@ Error bisnis (422 kecuali dicatat) — `code`:
   "date": "2026-11-02", "is_school_day": true, "holiday_title": null,
   "status": "belum_presensi",
   "record": null,
-  "window": { "open": "06:00", "late_after": "07:15", "close": "12:00" },
+  "window": { "open": "05:30", "late_after": "07:15", "close": "23:59" },
   "enrolled": true
 } }
 ```

@@ -281,7 +281,7 @@ export async function runAutoAlpaJob(
   // BR-28: Jika tanggal adalah hari ini (WIB) dan tidak di-bypass, pastikan sudah melewati checkin_close + ALPA_DELAY_MIN
   const todayWib = toWibDate(nowUtc());
   if (runDate === todayWib && !options?.bypassTimeCheck && !options?.force) {
-    const closeHm = schedule?.checkin_close ?? "12:00";
+    const closeHm = schedule?.checkin_close ?? "23:59";
     const delayMin = Number(process.env.ALPA_DELAY_MIN ?? 5);
     const cutoffMin = timeHmToMinutes(closeHm) + (Number.isFinite(delayMin) ? delayMin : 5);
     const nowHm = wibTimeOfDay(nowUtc()).slice(0, 5);

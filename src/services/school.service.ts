@@ -63,12 +63,12 @@ const DEFAULT_SCHEDULES: Array<{
   late_after: string | null;
   checkin_close: string | null;
 }> = [
-  { day_of_week: 1, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "12:00" },
-  { day_of_week: 2, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "12:00" },
-  { day_of_week: 3, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "12:00" },
-  { day_of_week: 4, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "12:00" },
-  { day_of_week: 5, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "11:30" },
-  { day_of_week: 6, is_school_day: true, checkin_open: "06:00", late_after: "07:15", checkin_close: "12:00" },
+  { day_of_week: 1, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
+  { day_of_week: 2, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
+  { day_of_week: 3, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
+  { day_of_week: 4, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
+  { day_of_week: 5, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
+  { day_of_week: 6, is_school_day: true, checkin_open: "05:30", late_after: "07:15", checkin_close: "23:59" },
   { day_of_week: 7, is_school_day: false, checkin_open: null, late_after: null, checkin_close: null },
 ];
 
@@ -498,7 +498,7 @@ export async function updateSchoolScheduleByDay(
   let checkinOpen = resolveTimeField(
     "checkin_open",
     "Waktu buka presensi (checkin_open)",
-    (current.checkin_open as string | null) ?? "06:00"
+    (current.checkin_open as string | null) ?? "05:30"
   );
   let lateAfter = resolveTimeField(
     "late_after",
@@ -508,7 +508,7 @@ export async function updateSchoolScheduleByDay(
   let checkinClose = resolveTimeField(
     "checkin_close",
     "Waktu tutup presensi (checkin_close)",
-    (current.checkin_close as string | null) ?? "12:00"
+    (current.checkin_close as string | null) ?? "23:59"
   );
 
   if (isSchoolDay) {

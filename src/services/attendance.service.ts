@@ -426,9 +426,9 @@ export async function checkInStudentAttendance(params: {
     );
   }
 
-  const checkinOpenHm = targetSchedule.checkin_open ?? "06:00";
+  const checkinOpenHm = targetSchedule.checkin_open ?? "05:30";
   const lateAfterHm = targetSchedule.late_after ?? "07:15";
-  const checkinCloseHm = targetSchedule.checkin_close ?? "12:00";
+  const checkinCloseHm = targetSchedule.checkin_close ?? "23:59";
 
   const nowSeconds = timeStringToSeconds(currentWibTimeHms);
   const openSeconds = timeStringToSeconds(`${checkinOpenHm}:00`);

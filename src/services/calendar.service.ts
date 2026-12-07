@@ -354,9 +354,9 @@ async function getSchoolDayScheduleMap(): Promise<
   for (let d = 1; d <= 7; d++) {
     map.set(d, {
       isSchoolDay: d <= 6,
-      checkinOpen: d <= 6 ? "06:00" : null,
+      checkinOpen: d <= 6 ? "05:30" : null,
       lateAfter: d <= 6 ? "07:15" : null,
-      checkinClose: d <= 6 ? "12:00" : null,
+      checkinClose: d <= 6 ? "23:59" : null,
     });
   }
 
@@ -656,9 +656,9 @@ export async function getStudentTodayAttendanceStatus(params: {
         }
       : null,
     window: {
-      open: schedule?.checkinOpen ?? "06:00",
+      open: schedule?.checkinOpen ?? "05:30",
       late_after: schedule?.lateAfter ?? "07:15",
-      close: schedule?.checkinClose ?? "12:00",
+      close: schedule?.checkinClose ?? "23:59",
     },
   };
 }
