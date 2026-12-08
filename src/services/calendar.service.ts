@@ -594,7 +594,9 @@ export async function getStudentTodayAttendanceStatus(params: {
     getSchoolDayScheduleMap(),
     database
       .execute<RowDataPacket[]>(
-        `SELECT id, status, check_in_at, late_minutes, late_reason, late_note
+        `SELECT id, status,
+                DATE_FORMAT(check_in_at, '%Y-%m-%dT%H:%i:%s+07:00') AS check_in_at,
+                late_minutes, late_reason, late_note
          FROM attendance_records
          WHERE student_id = ? AND attendance_date = ?
          LIMIT 1`,
@@ -644,7 +646,7 @@ export async function getStudentTodayAttendanceStatus(params: {
           id: recordRow.id as number,
           status: recordRow.status as string,
           check_in_at: recordRow.check_in_at
-            ? new Date(recordRow.check_in_at).toISOString()
+            ? String(recordRow.check_in_at)
             : null,
           late_minutes:
             recordRow.late_minutes !== null &&
