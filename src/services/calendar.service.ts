@@ -1,7 +1,9 @@
+import path from "path";
 import { RowDataPacket } from "mysql2/promise";
 import { database } from "../config/database";
 import { UserRole } from "../types/auth.types";
 import { AppError } from "../utils/errors";
+import { createSignedFileUrl } from "../utils/signed-url";
 import {
   getDayOfWeekIso,
   getWibWeekBounds,
@@ -67,6 +69,7 @@ export interface StudentAttendanceDayItem {
   late_minutes: number | null;
   late_reason: string | null;
   note: string | null;
+  photo_url: string | null;
 }
 
 export interface StudentAttendanceCalendarResult {
@@ -118,6 +121,79 @@ function resolveAndValidateMonth(monthParam?: unknown): {
     });
   }
   return parsed;
+}
+
+function getAttendancePhotoRetentionDays(): number {
+  const raw = Number(process.env.ATTEMPT_PHOTO_RETENTION_DAYS ?? 90);
+  return Number.isSafeInteger(raw) && raw > 0 ? raw : 90;
+}
+
+/**
+ * Membuat URL bertanda tangan untuk foto bukti presensi (tabel `attendance_attempts`)
+ * berdasarkan `record_id`. Dipakai agar aplikasi mobile dapat menampilkan foto yang
+ * sama dengan yang terlihat di dashboard admin.
+ */
+async function resolveAttendancePhotoUrls(
+  recordIds: number[]
+): Promise<Map<number, string>> {
+  const uniqueIds = Array.from(
+    new Set(
+      recordIds.filter(
+        (id) => Number.isSafeInteger(id) && id > 0
+      )
+    )
+  );
+  if (uniqueIds.length === 0) {
+    return new Map();
+  }
+
+  try {
+    const placeholders = uniqueIds.map(() => "?").join(", ");
+    const [rows] = await database.execute<RowDataPacket[]>(
+      `SELECT record_id, photo_path, attempted_at
+       FROM attendance_attempts
+       WHERE record_id IN (${placeholders})
+         AND photo_path IS NOT NULL
+       ORDER BY attempted_at DESC, id DESC`,
+      uniqueIds
+    );
+
+    const retentionDays = getAttendancePhotoRetentionDays();
+    const nowMs = nowUtc().getTime();
+    const urls = new Map<number, string>();
+
+    for (const row of rows) {
+      const recordId = Number(row.record_id);
+      if (!Number.isSafeInteger(recordId) || urls.has(recordId)) {
+        continue;
+      }
+      const attemptedAt = row.attempted_at as string | Date | null;
+      const attemptedMs = attemptedAt
+        ? new Date(attemptedAt).getTime()
+        : Number.NaN;
+      const ageDays = Number.isFinite(attemptedMs)
+        ? (nowMs - attemptedMs) / (1000 * 60 * 60 * 24)
+        : 0;
+      if (Number.isFinite(ageDays) && ageDays > retentionDays) {
+        continue;
+      }
+      try {
+        urls.set(
+          recordId,
+          createSignedFileUrl({
+            category: "attendance",
+            filename: path.basename(String(row.photo_path)),
+          })
+        );
+      } catch {
+        // Nama file tidak valid / gagal membuat signed URL: lewati.
+      }
+    }
+    return urls;
+  } catch {
+    // Tabel attendance_attempts belum tersedia atau query gagal: tanpa foto.
+    return new Map();
+  }
 }
 
 function mapRowToCalendarEvent(row: RowDataPacket): CalendarEventItem {
@@ -452,6 +528,10 @@ export async function getStudentMonthlyAttendanceCalendar(params: {
     recordByDate.set(row.attendance_date as string, row);
   }
 
+  const photoUrlByRecordId = await resolveAttendancePhotoUrls(
+    recordRows.map((row) => Number(row.id))
+  );
+
   // Cek tanggal mana saja di bulan ini yang merupakan hari libur dari pengumuman type='libur' (category='holiday')
   const isHolidayDate = (dateStr: string): boolean => {
     return events.some((ev) => {
@@ -536,6 +616,7 @@ export async function getStudentMonthlyAttendanceCalendar(params: {
             : null,
         late_reason: (record.late_reason as string | null) ?? null,
         note: formatAttendanceNote(record),
+        photo_url: photoUrlByRecordId.get(Number(record.id)) ?? null,
       });
     } else if (isSchoolDay && dateStr <= todayWib) {
       schoolDaysElapsed += 1;
@@ -634,6 +715,9 @@ export async function getStudentTodayAttendanceStatus(params: {
   const status = recordRow
     ? (recordRow.status as string)
     : "belum_presensi";
+  const photoUrlByRecordId = recordRow
+    ? await resolveAttendancePhotoUrls([Number(recordRow.id)])
+    : new Map<number, string>();
 
   return {
     date: todayWib,
@@ -655,6 +739,7 @@ export async function getStudentTodayAttendanceStatus(params: {
               : null,
           late_reason: (recordRow.late_reason as string | null) ?? null,
           late_note: (recordRow.late_note as string | null) ?? null,
+          photo_url: photoUrlByRecordId.get(Number(recordRow.id)) ?? null,
         }
       : null,
     window: {
